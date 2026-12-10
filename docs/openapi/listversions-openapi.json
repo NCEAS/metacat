@@ -1,0 +1,142 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Metacat Version Chain API (draft)",
+    "version": "0.1.0",
+    "description": "Draft derived from the listVersions proposal in NCEAS/metacat issue #1429 (comment 7593331820). The draft defines listVersions as a function, not an HTTP operation; it is mapped here to GET /versions. Identifier field types, the obsoletes/obsoleted_by types, error responses, and the range value names are not specified in the draft and are marked as open in the descriptions."
+  },
+  "servers": [
+    {
+      "url": "/metacat/d1/mn/v2"
+    }
+  ],
+  "paths": {
+    "/versions": {
+      "get": {
+        "operationId": "listVersions",
+        "summary": "List the version chain for one or more identifiers",
+        "description": "Returns the identifiers of objects in the version chain of any object whose PID or SID matches an entry in identifiers. Each identifier is substring-matched against PID and SID values in DataONE. Open question in the draft: whether identifiers should also support wildcard or regex matching.",
+        "parameters": [
+          {
+            "name": "identifiers",
+            "in": "query",
+            "required": true,
+            "description": "Either a full string identifier value or a substring to match against PIDs or SIDs to find target objects for version history lookup. Repeat the parameter for multiple values.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "description": "Restricts results relative to the target identifier to include all versions prior to the target or all versions following the target. When omitted, all versions of the target are included in the results. Alternative names are under discussion in the draft: parent/child, previous/next, ancestor/descendant, predecessor/successor.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prior",
+                "next"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of version records returned in one request, for paging.",
+            "schema": {
+              "type": "integer",
+              "default": 1000,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "description": "Record number of the first tuple returned, for paging. Record numbering starts at 1.",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction by version within each version group.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ascending",
+                "descending"
+              ],
+              "default": "ascending"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A list of version records ordered by versiongroup and version. Results may span multiple version groups that do not align with page boundaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionList"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "VersionList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VersionRecord"
+        }
+      },
+      "VersionRecord": {
+        "type": "object",
+        "required": [
+          "guid",
+          "versiongroup",
+          "version"
+        ],
+        "properties": {
+          "guid": {
+            "type": "string",
+            "description": "Identifier of the object, unique across DataONE."
+          },
+          "versiongroup": {
+            "type": "string",
+            "description": "Virtual identifier an entire version chain. All versions of an object share the same versiongroup. The iniitial version of an object is a convenient way to create a new versiongroup that is guaranteed unique and predictable."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0-based serial index into the version chain."
+          },
+          "obsoletes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Identifier of the object this version obsoletes."
+          },
+          "obsoleted_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "Identifier of the object that obsoletes this version."
+          }
+        }
+      }
+    }
+  }
+}
