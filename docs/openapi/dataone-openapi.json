@@ -58,6 +58,66 @@
             "bearerAuth": []
           }
         ]
+      },
+      "put": {
+        "tags": [
+          "Storage API"
+        ],
+        "summary": "update an object",
+        "description": "An object can be updated in the repository using the update API call, which involves PUTing the object to the object collection. Required parameters include the newPid to be used for the object, the bytes of the object itself, and an XML SystemMetadata (sysmeta) document describing core metadata properties about the object, including who owns it, its format, etc. Note that this operation occurs against the original object by including its pid in the REST URL.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The persistent identifier (PID) of the object being updated (must be a PID, not a SID)"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "object",
+                    "format": "binary"
+                  },
+                  "newPid": {
+                    "type": "string"
+                  },
+                  "sysmeta": {
+                    "type": "object",
+                    "format": "xml"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Identifier"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/object": {
@@ -203,101 +263,7 @@
         ]
       }
     },
-    "/object/{pid}": {
-      "put": {
-        "tags": [
-          "Storage API"
-        ],
-        "summary": "update an object",
-        "description": "An object can be updated in the repository using the update API call, which involves PUTing the object to the object collection. Required parameters include the newPid to be used for the object, the bytes of the object itself, and an XML SystemMetadata (sysmeta) document describing core metadata properties about the object, including who owns it, its format, etc. Note that this operation occurs against the original object by including its pid in the REST URL.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "pid",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The persistent identifier (PID) of an object"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "multipart/mixed": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "object": {
-                    "type": "object",
-                    "format": "binary"
-                  },
-                  "newPid": {
-                    "type": "string"
-                  },
-                  "sysmeta": {
-                    "type": "object",
-                    "format": "xml"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Identifier"
-          },
-          "default": {
-            "description": "Unexpected error",
-            "content": {
-              "application/xml": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/meta": {
-      "get": {
-        "tags": [
-          "Read API"
-        ],
-        "summary": "access system metadata for an object",
-        "description": "Use getSystemMetadata to access the SystemMetadata for an object, which represents critical information about each object on the repository, including its identifier, its type, access control policies, and replication policies, and other details like size and checksum.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/id"
-          }
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/SystemMetadata"
-          },
-          "default": {
-            "description": "Unexpected error",
-            "content": {
-              "application/xml": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "tags": [
           "Storage API"
@@ -350,6 +316,40 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/meta/{id}": {
+      "get": {
+        "tags": [
+          "Read API"
+        ],
+        "summary": "access system metadata for an object",
+        "description": "Use getSystemMetadata to access the SystemMetadata for an object, which represents critical information about each object on the repository, including its identifier, its type, access control policies, and replication policies, and other details like size and checksum.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SystemMetadata"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/archive/{id}": {
