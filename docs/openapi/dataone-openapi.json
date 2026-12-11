@@ -1,0 +1,787 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "version": "2.0.0",
+    "title": "DataONE API",
+    "description": "The DataONE API provides a common mechanism for read and write operations to repositories that support it.  Currently, this API documentation describes a subset of the [full DataONE API](https://purl.dataone.org/architecture) that is most useful for client tools that need to access and manage content on a repository in the [DataONE federation](https://search.dataone.org).  "
+  },
+  "tags": [
+    {
+      "name": "Read API",
+      "description": "access data and metadata objects from repositories"
+    },
+    {
+      "name": "Storage API",
+      "description": "save and update data and metadata to repositories"
+    },
+    {
+      "name": "Package API",
+      "description": "access data packages from repositories"
+    }
+  ],
+  "paths": {
+    "/object/{id}": {
+      "get": {
+        "tags": [
+          "Read API"
+        ],
+        "summary": "download an object",
+        "description": "If an id parameter is provided, returns the bytes of that object. Note that PID identifiers must be escaped using URL escaping conventions if they contain characters that are normally reserved in URLs. For example, a DOI such as doi:10.5063/FF1HT2M7Q is a PID which would need to be escaped to doi:10.5063%2FF1HT2M7Q when used in a URL.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The identifier (PID or SID) of an object"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ObjectBytes"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Storage API"
+        ],
+        "summary": "update an object",
+        "description": "An object can be updated in the repository using the update API call, which involves PUTing the object to the object collection. Required parameters include the newPid to be used for the object, the bytes of the object itself, and an XML SystemMetadata (sysmeta) document describing core metadata properties about the object, including who owns it, its format, etc. Note that this operation occurs against the original object by including its pid in the REST URL.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The persistent identifier (PID) of the object being updated (must be a PID, not a SID)"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "object",
+                    "format": "binary"
+                  },
+                  "newPid": {
+                    "type": "string"
+                  },
+                  "sysmeta": {
+                    "type": "object",
+                    "format": "xml"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Identifier"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/object": {
+      "get": {
+        "tags": [
+          "Read API"
+        ],
+        "summary": "list objects",
+        "description": "Retrieve the list of objects present on the MN that match the calling parameters. This method is required to support the process of Member Node synchronization. At a minimum, this method MUST be able to return a list of objects that match: fromDate < SystemMetadata.dateSysMetadataModified but is expected to also support date range (by also specifying toDate), and should also support slicing of the matching set of records by indicating the starting index of the response (where 0 is the index of the first item) and the count of elements to be returned. Note that date time precision is limited to one millisecond. If no timezone information is provided, the UTC will be assumed.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fromDate",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Entries with SystemMetadata.dateSysMetadataModified greater than or equal to (>=) fromDate must be returned. Transmitted as a URL query parameter, and so must be escaped accordingly."
+          },
+          {
+            "in": "query",
+            "name": "toDate",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Entries with SystemMetadata.dateSysMetadataModified less than (<) toDate must be returned. Transmitted as a URL query parameter, and so must be escaped accordingly."
+          },
+          {
+            "in": "query",
+            "name": "formatId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Restrict results to the specified object format identifier. Transmitted as a URL query parameter, and so must be escaped accordingly."
+          },
+          {
+            "in": "query",
+            "name": "identifier",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Restrict results to the specified identifier. May be a PID or a SID. In the case of the latter, returns a listing of all PIDs that share the given SID. Transmitted as a URL query parameter, and so must be escaped accordingly."
+          },
+          {
+            "in": "query",
+            "name": "replicaStatus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Indicates if replicated objects should be returned in the list (i.e. any entries present in the SystemMetadata.replica, objects that have been replicated to this node). If false, then no objects that have been replicated should be returned. If true, then any objects can be returned, regardless of replication status. The default value is true. Transmitted as a URL query parameter, and so must be escaped accordingly."
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The zero-based index of the first value, relative to the first record of the resultset that matches the parameters. Transmitted as a URL query parameter, and so must be escaped accordingly."
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The maximum number of entries that should be returned in the response. The Member Node may return fewer and the caller should check the total in the response to determine if further pages may be retrieved. Transmitted as a URL query parameter, and so must be escaped accordingly."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ObjectBytes"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Storage API"
+        ],
+        "summary": "create an object",
+        "description": "An object can be inserted into the repository using the create API call, which involves POSTing the object to the object collection. Required parameters include the pid to be used for the object, the bytes of the object itself, and an XML SystemMetadata (sysmeta) document describing core metadata properties about the object, including who owns it, its format, etc.",
+        "requestBody": {
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pid": {
+                    "type": "string"
+                  },
+                  "object": {
+                    "type": "object",
+                    "format": "binary"
+                  },
+                  "sysmeta": {
+                    "type": "object",
+                    "format": "xml"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Identifier"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/meta": {
+      "put": {
+        "tags": [
+          "Storage API"
+        ],
+        "summary": "update system metadata for an object",
+        "description": "Use updateSystemMetadata to update the SystemMetadata for an object, which represents critical information about each object on the repository, including its identifier, its type, access control policies, and replication policies, and other details like size and checksum. ",
+        "requestBody": {
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pid": {
+                    "type": "string"
+                  },
+                  "sysmeta": {
+                    "type": "object",
+                    "format": "xml"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "boolean true if the update was successful",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean",
+                  "example": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/meta/{id}": {
+      "get": {
+        "tags": [
+          "Read API"
+        ],
+        "summary": "access system metadata for an object",
+        "description": "Use getSystemMetadata to access the SystemMetadata for an object, which represents critical information about each object on the repository, including its identifier, its type, access control policies, and replication policies, and other details like size and checksum.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SystemMetadata"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/archive/{id}": {
+      "put": {
+        "tags": [
+          "Storage API"
+        ],
+        "summary": "archive an object",
+        "description": "Hides an object managed by DataONE from search operations, effectively preventing its discovery during normal operations. The operation does not delete the object bytes, but instead sets the Types.SystemMetadata.archived flag to True. This ensures that the object can still be resolved (and hence remain valid for existing citations and cross references), though will not appear in searches. The identifier of the object to be archived may be either a PID or a SID. Will archive the HEAD PID when called with a SID. Transmitted as part of the URL path and must be escaped accordingly. Objects that are archived can not be updated through the MNStorage.update() operation. Archived objects can not be un-archived. This behavior may change in future versions of the DataONE API.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Identifier"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/delete/{id}": {
+      "put": {
+        "tags": [
+          "Storage API"
+        ],
+        "summary": "delete an object",
+        "description": "Deletes an object managed by DataONE from the Member Node. Member Nodes MUST check that the caller (typically a Coordinating Node) is authorized to perform this function. The delete operation will be used primarily by Coordinating Nodes to help manage the number of replicas of an object that are present in the entire system. The operation removes the object from further interaction with DataONE services. The implementation may delete the object bytes, and in general should do so since a delete operation may be in response to a problem with the object (e.g. it contains malicious content, is innappropriate, or is the subject of a legal request). The identifier of the object to be deleted may be either a PID or a SID. Will delete the HEAD PID when called with a SID. Transmitted as part of the URL path and must be escaped accordingly.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Identifier"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/generateIdentifier": {
+      "post": {
+        "tags": [
+          "Storage API"
+        ],
+        "summary": "generate an identifier",
+        "description": "Given a scheme and optional fragment, generates an identifier with that scheme and fragment that is unique. Maybe be used for generating either PIDs or SIDs.",
+        "requestBody": {
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "scheme"
+                ],
+                "properties": {
+                  "scheme": {
+                    "type": "string",
+                    "description": "The name of the identifier scheme to be used, drawn from a DataONE-specific vocabulary of identifier scheme names, including several common syntaxes such as DOI, ARK, LSID, UUID, and LSRN, among others. The first version of this method only supports the UUID scheme, and ignores the fragment parameter. Transmitted as a UTF-8 String as a Param part of the MIME multipart/mixed message."
+                  },
+                  "fragment": {
+                    "type": "string",
+                    "description": "The optional fragment to include in the generated Identifier. This parameter is optional and may not be present in the message body. Transmitted as a UTF-8 String as a Param part of the MIME multipart/mixed message."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Identifier"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/query/{queryEngine}/{query}": {
+      "get": {
+        "tags": [
+          "Read API"
+        ],
+        "summary": "search the metadata index",
+        "description": "Submit a query against the specified queryEngine and return the response as formatted by the queryEngine. To search across all of the metadata in the repository, use the query service to configure a SOLR query. The full SOLR syntax is supported, providing the means to create complex logical query conditions, and to customize the metadata fields returned. Query results can be returned in xml and json formats. Paging through results is supported using the rows and start parameters. To search only the most recent version of the metadata, include the -obsoletedBy:* constraint in the SOLR query. And note that all SOLR queries must be properly URL-escaped and SOLR escaped to be processed correctly (e.g., spaces in the SOLR query need to be escaped with a '+' or '%20', and colons in a SOLR query value need to be preceded by a backslash). In addition, to run these commands from curl, shell escapes will also need to be added as appropriate (e.g., by quoting strings). The MNQuery.query() operation may be implemented by more than one type of search engine and the queryEngine parameter indicates which search engine is targeted. The value and form of query is determined by the specific query engine. For example, the SOLR search engine will accept many of the standard parameters of SOLR, including field restrictions and faceting.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "queryEngine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The name of the query engine to be used, typically 'solr'. Indicates which search engine will be used to handle the query. Supported search engines can be determined through the MNQuery.listQueryEngines API call. Transmitted as part of the URL path and must be escaped accordingly."
+          },
+          {
+            "in": "path",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The remainder of the URL is passed verbatim to the respective search engine implementation. Hence it may contain additional path elements and query elements as determined by the functionality of the search engine. The caller is reponsible for providing a \u2018?\u2019 to indicate the start of the query string portion of the URL, as well as proper URL escaping. Transmitted as part of the URL path and must be escaped accordingly."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ObjectBytes"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/packages/{packageType}/{pid}": {
+      "get": {
+        "tags": [
+          "Package API"
+        ],
+        "summary": "download an entire package of data and metadata",
+        "description": "Provides all of the content of a DataONE data package as defined by an OAI-ORE document in DataONE, in one of several possible package serialization formats. The serialized package will contain all of the data described in the ORE aggregation. The default implementation will include packages in the BagIt format. The packageType formats must be specified using the associated ObjectFormat formatId for that package serialization format. The {id} parameter can be the identifier associated with an ORE package description, or it can be the identifier of one of the science metadata documents or data files contained within the package. The Member Node should locate the package associated with such an identifier and return that, so calling applications should be aware that the identifier of the returned package may differ from the identifier that was requested. Identifiers may be either PIDs or SIDs.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "packageType",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Indicates which package format will be used to serialize the package. All implementations must support a default BagIt package serialization (\"application%2Fbagit-097\"), but are free to implement additional package serialization formats. Transmitted as part of the URL path and must be escaped accordingly.",
+            "example": "application%2Fbagit-097"
+          },
+          {
+            "in": "path",
+            "name": "pid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The identifier of the package or object in a package to be returned as a serialized package. Transmitted as part of the URL path and must be escaped accordingly."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ObjectBytes"
+          },
+          "default": {
+            "description": "Unexpected error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "id": {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "The identifier (PID or SID) of an object"
+      }
+    },
+    "schemas": {
+      "IdentifierType": {
+        "type": "object"
+      },
+      "ObjectListType": {
+        "type": "object"
+      },
+      "SystemMetadataType": {
+        "type": "object"
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "name of the error",
+            "example": "NotFound"
+          },
+          "errorCode": {
+            "type": "string",
+            "description": "HTTP error code",
+            "example": 404
+          },
+          "detailCode": {
+            "type": "string",
+            "description": "Detail code for debugging",
+            "example": 1020.1
+          },
+          "pid": {
+            "type": "string",
+            "description": "persistent identifer of associated object",
+            "example": "10.xxxx/12345"
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "identifier of associated node",
+            "example": "urn:node:KNB"
+          },
+          "description": {
+            "type": "string",
+            "description": "description of the error",
+            "example": "The specified object does not exist on this node"
+          },
+          "traceInformation": {
+            "type": "string",
+            "description": "debug trace of the error"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Identifier": {
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/IdentifierType"
+            }
+          }
+        },
+        "description": "An identifier (PID) in the DataONE system that is used to uniquely and globally identify an object. Identifiers can not be reused once assigned. Identifiers can not be deleted from the DataONE system.Identifiers are represented by a Unicode string of printable characters, excluding whitespace. All representations of identifiers must be encoded in 7-bit ASCII or UTF-8. Identifiers have a maximum length of 800 characters, and a variety of other properties designed for preservation and longevity."
+      },
+      "SystemMetadata": {
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/SystemMetadataType"
+            }
+          }
+        },
+        "description": "System metadata documents contain low level information (e.g. size, type, owner, access control rules) about managed objects such as science data, science metadata, and resource map objects and the relationships between objects (e.g. obsoletes and obsoletedBy)."
+      },
+      "ObjectList": {
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectListType"
+            }
+          }
+        },
+        "description": "A list of object locations (nodes) from which the object can be retrieved."
+      },
+      "ObjectBytes": {
+        "content": {
+          "application/octet-stream": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        },
+        "description": "binary contents of an object"
+      },
+      "InvalidRequest": {
+        "description": "The parameters provided in the call were invalid. The names and values of parameters should included in traceInformation.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InvalidSystemMetadata": {
+        "description": "The supplied system metadata is invalid. This could be because some required field is not set, the metadata document is malformed, or the value of some field is not valid. The content of traceInformation should contain additional information about the error encountered (e.g. name of the field with bad value, if the document is malformed).",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotAuthorized": {
+        "description": "The supplied identity information is not authorized for the requested operation",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InvalidToken": {
+        "description": "The supplied identity information is not authorized for the requested operation",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AuthenticationTimeout": {
+        "description": "The authentication request timed out.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Used to indicate that an object is not present on the node where the exception was raised.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "IdentifierNotUnique": {
+        "description": "The provided identifier conflicts with an existing identifier in the DataONE system. When serializing, the identifier in conflict should be rendered in traceInformation as the value of an identifier key.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InsufficientResources": {
+        "description": "The node is unable to service the request due to insufficient resources such as CPU, memory, or bandwidth being over utilized.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServiceFailure": {
+        "description": "Some sort of system failure occurred that is preventing the requested operation from completing successfully. This error can be raised by any method in the DataONE API.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotImplemented": {
+        "description": "A method is not implemented, or alternatively, features of a particular method are not implemented.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

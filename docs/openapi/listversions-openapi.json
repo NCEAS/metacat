@@ -1,0 +1,374 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Metacat Version Chain API (draft)",
+    "version": "0.2.0",
+    "description": "The API is designed to provide a way to list the version chain for one or more identifiers. Draft derived from the listVersions proposal in NCEAS/metacat issue #1429 (comment 7593331820), but harmonized with DataONE API naming conventions. Paging, naming, content types and error handling follow the conventions of the DataONE MN API (for example MNRead.listObjects). The names of the range values remain an open question in the draft."
+  },
+  "servers": [
+    {
+      "url": "https://{host}/{context}/d1/mn/v2",
+      "description": "A Metacat DataONE Member Node",
+      "variables": {
+        "host": {
+          "default": "localhost",
+          "description": "Host name (and optional port) of the Metacat server"
+        },
+        "context": {
+          "default": "metacat",
+          "description": "Servlet context path of the Metacat deployment"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "Read API",
+      "description": "access data and metadata objects from repositories"
+    }
+  ],
+  "paths": {
+    "/versions": {
+      "get": {
+        "tags": [
+          "Read API"
+        ],
+        "operationId": "listVersions",
+        "summary": "List the version chain for one or more identifiers",
+        "description": "Returns version records for every object in the version chain of each object whose PID or SID matches a value of the identifier parameter. Records are ordered by versionGroup and then by version, and a page may span several version groups. Version information is not access-restricted: records are returned for every matching object regardless of its access policy, and no authentication is required. Any token sent is ignored, except for logging purposes. The response is serialized as XML (the default, consistent with the rest of the DataONE API) or JSON, selected with the Accept header.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "query",
+            "required": true,
+            "description": "A PID or SID whose version chain should be returned. Repeat the parameter to look up several identifiers in one request. With match=exact (the default) each value must equal a PID or SID; with match=substring each value is matched as a substring of PID and SID values and must be at least 3 characters long. Values must be URL-escaped.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 800
+              }
+            },
+            "example": [
+              "urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171"
+            ]
+          },
+          {
+            "name": "match",
+            "in": "query",
+            "required": false,
+            "description": "How each identifier value is matched against PIDs and SIDs. exact requires an exact match; substring matches any PID or SID that contains the value (minimum 3 characters per value). Whether wildcard or regex matching should also be supported is an open question.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "exact",
+                "substring"
+              ],
+              "default": "exact"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "description": "Restricts results relative to each matched object: prior returns only versions before it, next returns only versions after it. When omitted, the whole version chain is returned. Open question in the draft: alternative names such as parent/child, previous/next, ancestor/descendant, or predecessor/successor.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prior",
+                "next"
+              ]
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "description": "The zero-based index of the first record to return, relative to the full ordered result set. Consistent with MNRead.listObjects.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "description": "The maximum number of records to return. The node may return fewer; compare start + count with total in the response to decide whether to request another page. Consistent with MNRead.listObjects.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction by version within each version group.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ascending",
+                "descending"
+              ],
+              "default": "ascending"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of version records, with paging information. Example XML response:\n\n```xml\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<versionList start=\"0\" count=\"2\" total=\"2\">\n  <versionInfo>\n    <identifier>urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171</identifier>\n    <versionGroup>urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171</versionGroup>\n    <version>0</version>\n    <obsoletedBy>urn:uuid:9a1c5f0e-2b7d-4c1e-8f43-6d2e1b0a7c55</obsoletedBy>\n  </versionInfo>\n  <versionInfo>\n    <identifier>urn:uuid:9a1c5f0e-2b7d-4c1e-8f43-6d2e1b0a7c55</identifier>\n    <versionGroup>urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171</versionGroup>\n    <version>1</version>\n    <obsoletes>urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171</obsoletes>\n  </versionInfo>\n</versionList>\n```",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionList"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionList"
+                },
+                "example": {
+                  "start": 0,
+                  "count": 2,
+                  "total": 2,
+                  "versions": [
+                    {
+                      "identifier": "urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171",
+                      "versionGroup": "urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171",
+                      "version": 0,
+                      "obsoletes": null,
+                      "obsoletedBy": "urn:uuid:9a1c5f0e-2b7d-4c1e-8f43-6d2e1b0a7c55"
+                    },
+                    {
+                      "identifier": "urn:uuid:9a1c5f0e-2b7d-4c1e-8f43-6d2e1b0a7c55",
+                      "versionGroup": "urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171",
+                      "version": 1,
+                      "obsoletes": "urn:uuid:3249ada0-afe3-4dd6-875e-0f7928a4c171",
+                      "obsoletedBy": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceFailure"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "VersionList": {
+        "type": "object",
+        "description": "One page of version records. Modeled on the DataONE ObjectList type: start, count and total are XML attributes, and each record is a repeated versionInfo element.",
+        "required": [
+          "start",
+          "count",
+          "total",
+          "versions"
+        ],
+        "xml": {
+          "name": "versionList"
+        },
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The zero-based index of the first record in this page.",
+            "xml": {
+              "attribute": true
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The number of records in this page.",
+            "xml": {
+              "attribute": true
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The total number of records that match the request, across all pages.",
+            "xml": {
+              "attribute": true
+            }
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionInfo"
+            },
+            "xml": {
+              "wrapped": false
+            }
+          }
+        }
+      },
+      "VersionInfo": {
+        "type": "object",
+        "description": "One object in a version chain.",
+        "required": [
+          "identifier",
+          "versionGroup",
+          "version"
+        ],
+        "xml": {
+          "name": "versionInfo"
+        },
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "The PID of the object, unique across DataONE."
+          },
+          "versionGroup": {
+            "type": "string",
+            "description": "An identifier for an entire version chain. All versions of an object share the same versionGroup. Using the PID of the initial version is a convenient way to create a versionGroup value that is unique and predictable."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The zero-based position of this object in its version chain."
+          },
+          "obsoletes": {
+            "type": "string",
+            "nullable": true,
+            "description": "The PID of the object this version obsoletes, as in SystemMetadata.obsoletes. Null in JSON, and omitted in XML, for the first version."
+          },
+          "obsoletedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "The PID of the object that obsoletes this version, as in SystemMetadata.obsoletedBy. Null in JSON, and omitted in XML, for the latest version."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "description": "A DataONE exception. In XML, name, errorCode, detailCode, pid and nodeId are attributes of the error element.",
+        "required": [
+          "name",
+          "errorCode",
+          "detailCode"
+        ],
+        "xml": {
+          "name": "error"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the exception.",
+            "example": "InvalidRequest",
+            "xml": {
+              "attribute": true
+            }
+          },
+          "errorCode": {
+            "type": "integer",
+            "description": "The HTTP status code.",
+            "example": 400,
+            "xml": {
+              "attribute": true
+            }
+          },
+          "detailCode": {
+            "type": "string",
+            "description": "A code that identifies where in the implementation the exception was raised.",
+            "example": "0000",
+            "xml": {
+              "attribute": true
+            }
+          },
+          "pid": {
+            "type": "string",
+            "description": "The identifier of the object the exception relates to, if any.",
+            "xml": {
+              "attribute": true
+            }
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "The identifier of the node that raised the exception.",
+            "example": "urn:node:KNB",
+            "xml": {
+              "attribute": true
+            }
+          },
+          "description": {
+            "type": "string",
+            "description": "A human-readable description of the exception."
+          },
+          "traceInformation": {
+            "type": "string",
+            "description": "Optional debugging information."
+          }
+        }
+      }
+    },
+    "responses": {
+      "InvalidRequest": {
+        "description": "The request parameters were invalid: for example, identifier was missing, a substring value was shorter than 3 characters, there were too many identifier values, or range, match, order, start or count had an invalid value.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServiceFailure": {
+        "description": "A system failure prevented the request from completing.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotImplemented": {
+        "description": "The node does not implement listVersions, or does not implement a requested option such as match=substring.",
+        "content": {
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}
