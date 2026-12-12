@@ -1,12 +1,30 @@
 package edu.ucsb.nceas.metacat.dataone.versions;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 /**
  * A class to build the obsolets/obsoletedBy chains
  */
 public class VersionsHandler {
     public static final int START_DEFAULT = 1;
     public static final int LIMIT_DIEFAUT = 1000;
-    
+    private static final String FIRST_PART_QUERY = """
+        WITH RECURSIVE children(versionGroup, guid, obsoletes, obsoleted_by, version) AS (
+          SELECT sm.guid AS versionGroup, sm.guid, sm.obsoletes, sm.obsoleted_by, 0 AS version
+            FROM systemmetadata sm
+            WHERE sm.obsoletes IS NULL
+        """;
+    private static final String SECOND_PART_QUERY = """
+        UNION ALL
+            SELECT c.versionGroup, sm.guid, sm.obsoletes, sm.obsoleted_by, c.version + 1
+            FROM systemmetadata sm
+            INNER JOIN children c ON sm.obsoletes = c.guid )
+        SELECT * FROM children ORDER by versionGroup, version;
+        """;
+    private static final String SM_GUID_LIKE = "sm.guid LIKE ";
+    private Log logMetacat = LogFactory.getLog(VersionsHandler.class);
+
     public enum Direction {
         PRIOR("prior"),
         NEXT("next");
@@ -95,4 +113,37 @@ public class VersionsHandler {
         String[] identifiers, Direction direction, Order order, int start, int limit) {
         return null;
     }
+
+    private String buildQuery(String[] pids, Direction direction, Order order, int start,
+                              int limit) {
+        String query = null;
+        return query;
+    }
+
+    private String buildPidsFilterQuery(String[] pids) {
+        StringBuffer andPart = new StringBuffer();
+        andPart.append("AND ");
+        andPart.append("( ");
+        boolean first = true;
+        for (int i=0; i < pids.length; i++) {
+            if (first) {
+                andPart.append(SM_GUID_LIKE);
+                andPart.append("'%");
+                andPart.append(pids);
+                andPart.append("%'");
+                first = false;
+            } else {
+                andPart.append(" OR ");
+                andPart.append(SM_GUID_LIKE);
+                andPart.append("'%");
+                andPart.append(pids);
+                andPart.append("%'");
+            }
+        }
+        andPart.append(") ");
+        String query = andPart.toString();
+        logMetacat.debug("The pids filter query is " + query);
+        return query;
+    }
+
 }
