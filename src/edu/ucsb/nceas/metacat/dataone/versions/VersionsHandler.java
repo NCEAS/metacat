@@ -1,13 +1,17 @@
 package edu.ucsb.nceas.metacat.dataone.versions;
 
+import edu.ucsb.nceas.metacat.IdentifierManager;
 import edu.ucsb.nceas.metacat.database.DBConnection;
 import edu.ucsb.nceas.metacat.database.DBConnectionPool;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.dataone.service.types.v1.Identifier;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringJoiner;
 
 /**
@@ -49,8 +53,7 @@ public class VersionsHandler {
             + "ORDER BY versionGroup, version ";
     private static final String PAGING_PART = ", guid\nLIMIT ? OFFSET ?";
 
-    private static final String ID_CONDITION =
-        "sm.guid LIKE ? ESCAPE '\\' OR sm.series_id LIKE ? ESCAPE '\\'";
+    private static final String ID_CONDITION = "sm.guid LIKE ? ESCAPE '\\'";
 
     private Log logMetacat = LogFactory.getLog(VersionsHandler.class);
 
@@ -148,8 +151,19 @@ public class VersionsHandler {
         Order ord = order == null ? Order.ASCENDING : order;
         int first = start < 1 ? START_DEFAULT : start;
         int size = limit < 1 ? LIMIT_DEFAULT : Math.min(limit, LIMIT_MAX);
-
-        String sql = buildQuery(identifiers.length, dir, ord);
+        List<String> exactPids = new ArrayList<>();    // resolved from SIDs
+        List<String> partialPids = new ArrayList<>();  // pid text to substring-match
+        for (String id : identifiers) {
+            Identifier sid = new Identifier();
+            sid.setValue(id);
+            Identifier headPid = IdentifierManager.getInstance().getHeadPID(sid);
+            if (headPid != null) {
+                exactPids.add(headPid.getValue()); //sid
+            } else {
+                partialPids.add(id);
+            }
+        }
+        String sql = buildQuery(exactPids.size(), partialPids.size(), dir, ord);
         logMetacat.debug("Versions query: " + sql);
         DBConnection dbConn = null;
         int serialNumber = -1;
@@ -159,14 +173,14 @@ public class VersionsHandler {
             serialNumber = dbConn.getCheckOutSerialNumber();
             try (PreparedStatement ps = dbConn.prepareStatement(sql)) {
                 int p = 1;
-                for (String id : identifiers) {
-                    String pattern = likeContains(id);
-                    ps.setString(p++, pattern);   // guid
-                    ps.setString(p++, pattern);   // series_id
+                for (String pid : exactPids) {
+                    ps.setString(p++, pid);                  // sm.guid = ?
+                }
+                for (String pid : partialPids) {
+                    ps.setString(p++, likeContains(pid));    // sm.guid LIKE ?
                 }
                 ps.setInt(p++, size);             // LIMIT
                 ps.setInt(p, first - 1);          // OFFSET (start is 1-based)
-
                 try (ResultSet rs = ps.executeQuery()) {
                     VersionList result = new VersionList();
                     while (rs.next()) {
@@ -183,20 +197,36 @@ public class VersionsHandler {
 
     }
 
-    /** Builds the SQL with ? placeholders only. No caller-supplied text goes into it. */
-    protected String buildQuery(int idCount, Direction direction, Order order) {
+    /**
+     * Builds the versions query with ? placeholders only.
+     * Parameter order when binding: the exactCount exact pids, then the likeCount
+     * LIKE patterns, then LIMIT, then OFFSET.
+     *
+     * @param exactCount  number of pids to match exactly (resolved from SIDs)
+     * @param likeCount   number of pids to substring-match
+     * @param direction   NEXT walks forward through obsoleted_by; PRIOR walks back through obsoletes
+     * @param order       sort order of the version number within each group
+     * @return the SQL string
+     */
+    protected String buildQuery(int exactCount, int likeCount, Direction direction, Order order) {
+        if (exactCount + likeCount == 0) {
+            throw new IllegalArgumentException("At least one identifier is required.");
+        }
         return ANCHOR_PART
-            + buildPidsFilterQuery(idCount)
+            + buildPidsFilterQuery(exactCount, likeCount)
             + (direction == Direction.PRIOR ? PRIOR_PART : NEXT_PART)
             + SELECT_PART
-            + order.getValue()          // "ASC"/"DESC" from the enum, safe to concatenate
+            + order.getValue()          // "ASC" or "DESC" from the enum, safe to concatenate
             + PAGING_PART;
     }
 
-    private String buildPidsFilterQuery(int idCount) {
+    private String buildPidsFilterQuery(int exactCount, int likeCount) {
         StringJoiner filter = new StringJoiner(" OR ", "      (", ")\n");
-        for (int i = 0; i < idCount; i++) {
-            filter.add(ID_CONDITION);
+        for (int i = 0; i < exactCount; i++) {
+            filter.add("sm.guid = ?");
+        }
+        for (int i = 0; i < likeCount; i++) {
+            filter.add("sm.guid LIKE ? ESCAPE '\\'");
         }
         return filter.toString();
     }
@@ -206,4 +236,6 @@ public class VersionsHandler {
         String escaped = id.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return "%" + escaped + "%";
     }
+
+
 }
