@@ -184,8 +184,7 @@ public class VersionsHandler {
                 try (ResultSet rs = ps.executeQuery()) {
                     VersionList result = new VersionList();
                     while (rs.next()) {
-                        // map rs.getString("guid"), rs.getString("versionGroup"),
-                        // rs.getInt("version"), ... into result
+                        result.append(toVersion(rs));
                     }
                     return result;
                 }
@@ -195,6 +194,17 @@ public class VersionsHandler {
             DBConnectionPool.returnDBConnection(dbConn, serialNumber);
         }
 
+    }
+
+    /** Maps the current row of the versions query to a Version record. */
+    private static Version toVersion(ResultSet rs) throws SQLException {
+        return new Version(
+            rs.getString("guid"),
+            rs.getString("versionGroup"),
+            rs.getInt("version"),
+            rs.getString("obsoletes"),      // SQL NULL comes back as Java null
+            rs.getString("obsoleted_by")
+        );
     }
 
     /**
@@ -236,6 +246,4 @@ public class VersionsHandler {
         String escaped = id.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return "%" + escaped + "%";
     }
-
-
 }
