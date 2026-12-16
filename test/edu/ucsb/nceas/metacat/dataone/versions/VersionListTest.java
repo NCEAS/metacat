@@ -20,9 +20,9 @@ class VersionListTest {
 
     @BeforeEach
     void setUp() {
-        v1 = new Version("a", "g", 1, null, "b");
-        v2 = new Version("b", "g", 2, "a", "c");
-        v3 = new Version("c", "g", 3, "b", null);
+        v1 = new Version("a", "g", 0, null, "b");
+        v2 = new Version("b", "g", 1, "a", "c");
+        v3 = new Version("c", "g", 2, "b", null);
     }
 
     @Test

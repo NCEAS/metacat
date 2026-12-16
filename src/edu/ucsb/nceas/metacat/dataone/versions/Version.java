@@ -16,8 +16,8 @@ public record Version(
     public Version {
         Objects.requireNonNull(guid, "guid");
         Objects.requireNonNull(versionGroup, "versionGroup");
-        if (version < 1) {
-            throw new IllegalArgumentException("version must be >= 1: " + version);
+        if (version < 0) {
+            throw new IllegalArgumentException("version must be >= 0: " + version);
         }
         obsoletes = blankToNull(obsoletes);
         obsoletedBy = blankToNull(obsoletedBy);

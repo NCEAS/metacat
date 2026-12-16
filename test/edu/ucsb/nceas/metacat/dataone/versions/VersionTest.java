@@ -15,11 +15,11 @@ public class VersionTest {
 
     @Test
     public void createsFromExampleRow() {
-        Version v = new Version(GUID, GUID, 1, "", NEXT);
+        Version v = new Version(GUID, GUID, 0, "", NEXT);
 
         assertEquals(GUID, v.guid());
         assertEquals(GUID, v.versionGroup());
-        assertEquals(1, v.version());
+        assertEquals(0, v.version());
         assertNull(v.obsoletes());
         assertEquals(NEXT, v.obsoletedBy());
         assertTrue(v.isFirst());
@@ -28,7 +28,7 @@ public class VersionTest {
 
     @Test
     public void blankAndNullLinksAreNormalizedToNull() {
-        Version v = new Version("a", "g", 1, "   ", null);
+        Version v = new Version("a", "g", 0, "   ", null);
 
         assertNull(v.obsoletes());
         assertNull(v.obsoletedBy());
@@ -60,10 +60,6 @@ public class VersionTest {
         assertThrows(IllegalArgumentException.class, () -> new Version("a", "g", -1, null, null));
     }
 
-    @Test
-    public void rejectsVersion0() {
-        assertThrows(IllegalArgumentException.class, () -> new Version("a", "g", 0, null, null));
-    }
 
     @Test
     public void equalityTreatsBlankAndNullTheSame() {
