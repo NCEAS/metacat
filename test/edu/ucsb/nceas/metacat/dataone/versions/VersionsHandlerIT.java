@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.util.Date;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 /**
  * The IT tests for the VersionsHandler class.
@@ -82,9 +83,87 @@ public class VersionsHandlerIT {
         String[] ids = {guidStr};
         int start = 1;
         int limit = 500;
+        // ordered by descending
         VersionList list = handler.listVersions(ids, VersionsHandler.Direction.NEXT,
                              VersionsHandler.Order.DESCENDING, start, limit);
         assertEquals(3, list.size());
+        assertEquals(guidStr2, list.get(0).guid());
+        assertEquals(2, list.get(0).version());
+        assertEquals(guidStr, list.get(0).versionGroup());
+        assertEquals(guidStr1, list.get(0).obsoletes());
+        assertNull(list.get(0).obsoletedBy());
+        assertEquals(guidStr1, list.get(1).guid());
+        assertEquals(1, list.get(1).version());
+        assertEquals(guidStr, list.get(1).versionGroup());
+        assertEquals(guidStr2, list.get(1).obsoletedBy());
+        assertEquals(guidStr, list.get(1).obsoletes());
+        assertEquals(guidStr, list.get(2).guid());
+        assertEquals(0, list.get(2).version());
+        assertEquals(guidStr, list.get(2).versionGroup());
+        assertEquals(guidStr1, list.get(2).obsoletedBy());
+        assertNull(list.get(2).obsoletes());
+        // ordered by ascending
+        list = handler.listVersions(ids, VersionsHandler.Direction.NEXT,
+                                                VersionsHandler.Order.ASCENDING, start, limit);
+        assertEquals(3, list.size());
+        assertEquals(guidStr2, list.get(2).guid());
+        assertEquals(2, list.get(2).version());
+        assertEquals(guidStr, list.get(2).versionGroup());
+        assertEquals(guidStr1, list.get(2).obsoletes());
+        assertNull(list.get(2).obsoletedBy());
+        assertEquals(guidStr1, list.get(1).guid());
+        assertEquals(1, list.get(1).version());
+        assertEquals(guidStr, list.get(1).versionGroup());
+        assertEquals(guidStr2, list.get(1).obsoletedBy());
+        assertEquals(guidStr, list.get(1).obsoletes());
+        assertEquals(guidStr, list.get(0).guid());
+        assertEquals(0, list.get(0).version());
+        assertEquals(guidStr, list.get(0).versionGroup());
+        assertEquals(guidStr1, list.get(0).obsoletedBy());
+        assertNull(list.get(0).obsoletes());
+        // Change the start point
+        start = 2;
+        list = handler.listVersions(ids, VersionsHandler.Direction.NEXT,
+                                    VersionsHandler.Order.DESCENDING, start, limit);
+        assertEquals(2, list.size());
+        assertEquals(guidStr1, list.get(0).guid());
+        assertEquals(1, list.get(0).version());
+        assertEquals(guidStr, list.get(0).versionGroup());
+        assertEquals(guidStr2, list.get(0).obsoletedBy());
+        assertEquals(guidStr, list.get(0).obsoletes());
+        assertEquals(guidStr, list.get(1).guid());
+        assertEquals(0, list.get(1).version());
+        assertEquals(guidStr, list.get(1).versionGroup());
+        assertEquals(guidStr1, list.get(1).obsoletedBy());
+        assertNull(list.get(1).obsoletes());
+        // Change the start point and limit
+        start = 2;
+        limit = 1;
+        list = handler.listVersions(ids, VersionsHandler.Direction.NEXT,
+                                    VersionsHandler.Order.DESCENDING, start, limit);
+        assertEquals(1, list.size());
+        assertEquals(guidStr1, list.get(0).guid());
+        assertEquals(1, list.get(0).version());
+        assertEquals(guidStr, list.get(0).versionGroup());
+        assertEquals(guidStr2, list.get(0).obsoletedBy());
+        assertEquals(guidStr, list.get(0).obsoletes());
+        //Change the start and direction
+        String[] id2s = {guidStr1};
+        start = 1;
+        limit = 3;
+        list = handler.listVersions(id2s, VersionsHandler.Direction.PRIOR,
+                                    VersionsHandler.Order.DESCENDING, start, limit);
+        assertEquals(2, list.size());
+        assertEquals(guidStr1, list.get(0).guid());
+        assertEquals(1, list.get(0).version());
+        assertEquals(guidStr, list.get(0).versionGroup());
+        assertEquals(guidStr2, list.get(0).obsoletedBy());
+        assertEquals(guidStr, list.get(0).obsoletes());
+        assertEquals(guidStr, list.get(1).guid());
+        assertEquals(0, list.get(1).version());
+        assertEquals(guidStr, list.get(1).versionGroup());
+        assertEquals(guidStr1, list.get(1).obsoletedBy());
+        assertNull(list.get(1).obsoletes());
     }
 
 }
