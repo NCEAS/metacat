@@ -197,7 +197,7 @@ public class VersionsHandler {
     }
 
     /** Maps the current row of the versions query to a Version record. */
-    private static Version toVersion(ResultSet rs) throws SQLException {
+    protected static Version toVersion(ResultSet rs) throws SQLException {
         return new Version(
             rs.getString("guid"),
             rs.getString("versionGroup"),
@@ -219,6 +219,11 @@ public class VersionsHandler {
      * @return the SQL string
      */
     protected String buildQuery(int exactCount, int likeCount, Direction direction, Order order) {
+        if (exactCount < 0 || likeCount < 0) {
+            throw new IllegalArgumentException(
+                "Identifier counts must not be negative: exactCount=" + exactCount
+                    + ", likeCount=" + likeCount);
+        }
         if (exactCount + likeCount == 0) {
             throw new IllegalArgumentException("At least one identifier is required.");
         }
